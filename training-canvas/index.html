@@ -67,7 +67,8 @@ function cardPosition(c){return viewMode==='canvas'?c:(arranged.get(c.id)||c);}
 function arrangePeriods(){periodLabels.replaceChildren();arranged.clear();world.classList.toggle('grouped',viewMode!=='canvas');if(viewMode==='canvas')return;const groups=new Map();for(const c of state.cards){const p=periodFor(c.date,viewMode);if(!groups.has(p.key))groups.set(p.key,{...p,cards:[]});groups.get(p.key).cards.push(c);}const ordered=[...groups.values()].sort((a,b)=>a.key==='undated'?1:b.key==='undated'?-1:a.key.localeCompare(b.key));const elements=new Map([...cardsEl.children].map(el=>[el.dataset.id,el]));let y=35;for(const g of ordered){const cards=[...g.cards].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));const label=document.createElement('div');label.className='period-label';label.style.left='40px';label.style.top=y+'px';label.style.width=Math.max(330,cards.length*365-35)+'px';label.textContent=g.label;const count=document.createElement('small');count.textContent=g.cards.filter(c=>c.type==='training').length+' training sessions';label.append(count);periodLabels.append(label);y+=52;let height=0;cards.forEach((c,i)=>{const pos={x:40+i*365,y};arranged.set(c.id,pos);const el=elements.get(c.id);if(el){el.style.left=pos.x+'px';el.style.top=pos.y+'px';height=Math.max(height,el.offsetHeight);}});y+=Math.max(180,height)+58;}}
 function setView(mode){viewMode=mode;viewSelect.value=mode;connectFrom=null;gesture=null;viewport.classList.remove('panning');if(mode!=='canvas')groupedCamera={panX:35,panY:25,scale:1};render();}
 viewSelect.onchange=()=>setView(viewSelect.value);
-let syncTimer=null,loadingCloud=false,cloudReady=false,saveQueue=Promise.resolve();
+let loadingCloud=false,cloudReady=false,saveQueue=Promise.resolve();
+let refreshing=false, pendingSaves=0, dirty=false, editRevision=0;
 async function request(url,options={}){
   const r=await fetch(url,{credentials:'same-origin',headers:{'content-type':'application/json'},...options});
   if(r.status===401){location.href='/login';throw Error('Login required')}
@@ -77,6 +78,7 @@ async function request(url,options={}){
 }
 async function loadCloud(){
   loadingCloud=true;
+  editRevision++;
   try{
     const list=await request('/api/workspaces');
     profiles.items=list.items.map(x=>({id:x.id,name:x.name}));
@@ -85,6 +87,7 @@ async function loadCloud(){
     const active=await request('/api/workspaces/'+encodeURIComponent(profiles.active));
     const payload=active.payload;
     state=payload&&Array.isArray(payload.cards)&&Array.isArray(payload.edges)?payload:{cards:[],edges:[],panX:100,panY:85,scale:1};
+    dirty=false;
     cloudReady=true;
     if(viewMode!=='canvas')groupedCamera={panX:35,panY:25,scale:1};
     render();
@@ -98,17 +101,54 @@ const sendCloud=()=>{
   if(!cloudReady||loadingCloud)return;
   const workspace=profiles.active;
   const payload=JSON.stringify(state);
+  const revision=editRevision;
+  pendingSaves++;
   document.getElementById('saved').textContent='Syncing…';
   saveQueue=saveQueue.catch(()=>{}).then(async()=>{
     await request('/api/workspaces/'+encodeURIComponent(workspace),{method:'PUT',body:payload});
+    if(workspace===profiles.active&&revision===editRevision)dirty=false;
     document.getElementById('saved').textContent='Synced to cloud';
-  }).catch(e=>{document.getElementById('saved').textContent='Sync failed — export backup';console.error(e)});
+  }).catch(e=>{document.getElementById('saved').textContent='Sync failed — export backup';console.error(e)})
+    .finally(()=>{pendingSaves--;});
+
 };
 
 // Previous browser-local notes are not automatically transferred into the cloud.
 state.cards=state.cards.filter(c=>c&&typeof c.id==='string');state.edges=state.edges.filter(e=>Array.isArray(e)&&e.length===2);
 let saving,gesture=null,connectFrom=null,connectMode=false;const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const persist=()=>{if(loadingCloud||!cloudReady)return;clearTimeout(saving);saving=setTimeout(sendCloud,600);};
+const persist=()=>{
+  if(loadingCloud||!cloudReady)return;
+  dirty=true;
+  editRevision++;
+  clearTimeout(saving);
+  saving=setTimeout(sendCloud,600);
+};
+
+function canRefresh(){
+  return cloudReady&&!loadingCloud&&!dirty&&!pendingSaves&&!gesture&&
+    !document.hidden&&!document.activeElement?.matches('textarea');
+}
+
+async function refreshCanvas(){
+  if(refreshing||!canRefresh())return;
+  const workspace=profiles.active;
+  const revision=editRevision;
+  refreshing=true;
+  try{
+    const {payload}=await request('/api/workspaces/'+encodeURIComponent(workspace),{cache:'no-store'});
+    if(!canRefresh()||workspace!==profiles.active||revision!==editRevision)return;
+    if(!Array.isArray(payload?.cards)||!Array.isArray(payload?.edges))return;
+    if(JSON.stringify(payload.cards)===JSON.stringify(state.cards)&&
+      JSON.stringify(payload.edges)===JSON.stringify(state.edges))return;
+    state={...state,cards:payload.cards,edges:payload.edges};
+    render();
+  }catch(e){
+    console.debug('Canvas refresh will retry',e);
+  }finally{
+    refreshing=false;
+  }
+}
+
 const updateView=()=>{const v=camera();world.style.transform='translate('+v.panX+'px,'+v.panY+'px) scale('+v.scale+')';document.getElementById('zoom').textContent=Math.round(v.scale*100)+'%';};
 const position=(e)=>({x:(e.clientX-viewport.getBoundingClientRect().left-state.panX)/state.scale,y:(e.clientY-viewport.getBoundingClientRect().top-state.panY)/state.scale});
 const uid=()=>typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'card-'+Date.now()+'-'+Math.random().toString(16).slice(2);
@@ -241,5 +281,8 @@ document.getElementById('import').onclick=()=>document.getElementById('file').cl
 document.getElementById('file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!Array.isArray(obj.cards)||!Array.isArray(obj.edges))throw Error('Invalid canvas backup');if(!confirm('Replace the current canvas with this imported backup?'))return;state={cards:obj.cards,edges:obj.edges,panX:Number(obj.panX)||100,panY:Number(obj.panY)||85,scale:clamp(Number(obj.scale)||1,.3,2.5)};render();persist();}catch(err){alert('Could not import: '+err.message);}e.target.value='';};
 render();
 loadCloud();
+setInterval(refreshCanvas,4000);
+document.addEventListener('visibilitychange',refreshCanvas);
+window.addEventListener('focus',refreshCanvas);
 })();
 </script></body></html>
