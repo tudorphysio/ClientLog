@@ -216,7 +216,24 @@ document.getElementById('zin').onclick=()=>zoomBy(1.2);document.getElementById('
 viewport.addEventListener('wheel',e=>{if(e.target.closest('.pr-sticker')||(e.target.closest('textarea')&&document.activeElement===e.target&&!e.ctrlKey))return;e.preventDefault();const r=viewport.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.001),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 document.getElementById('add').onclick=()=>{document.getElementById('modal').classList.add('open');document.getElementById('title').value='';document.getElementById('date').value=new Date().toLocaleDateString('en-CA');document.getElementById('title').focus();};
 document.getElementById('cancel').onclick=()=>document.getElementById('modal').classList.remove('open');
-document.getElementById('create').onclick=()=>{const p=findOpenSpot();state.cards.push({id:uid(),x:p.x,y:p.y,title:document.getElementById('title').value||'Training note',type:document.getElementById('type').value,date:document.getElementById('date').value,note:''});document.getElementById('modal').classList.remove('open');render();persist();};
+document.getElementById('create').onclick=()=>{
+  const date=document.getElementById('date').value;
+  const type=document.getElementById('type').value;
+  const existing=type==='training'&&date&&state.cards.find(card=>card.type==='training'&&card.date===date&&
+    !/^(history|objectives|goals)$/i.test((card.title||'').trim()));
+  if(existing){
+    document.getElementById('modal').classList.remove('open');
+    const position=cardPosition(existing),view=camera();
+    view.panX=Math.max(20,(viewport.clientWidth-330*view.scale)/2)-position.x*view.scale;
+    view.panY=40-position.y*view.scale;
+    updateView();
+    const element=[...cardsEl.children].find(card=>card.dataset.id===existing.id);
+    const note=element?.querySelector('.note');
+    note?.focus({preventScroll:true});
+    note?.setSelectionRange(note.value.length,note.value.length);
+    return;
+  }
+  const p=findOpenSpot();state.cards.push({id:uid(),x:p.x,y:p.y,title:document.getElementById('title').value||'Training note',type:document.getElementById('type').value,date:document.getElementById('date').value,note:''});document.getElementById('modal').classList.remove('open');render();persist();};
 document.getElementById('connect').onclick=()=>{connectFrom=null;document.getElementById('hint').textContent='Click ↗ on the first card, then ↗ on the second card';};
 document.getElementById('fit').onclick=()=>{if(!state.cards.length)return;const v=camera(),els=new Map([...cardsEl.children].map(el=>[el.dataset.id,el])),positions=state.cards.map(c=>({...cardPosition(c),height:els.get(c.id)?.offsetHeight||250}));const minX=Math.min(...positions.map(c=>c.x)),minY=Math.min(...positions.map(c=>c.y))-(viewMode==='canvas'?0:55),maxX=Math.max(...positions.map(c=>c.x+330)),maxY=Math.max(...positions.map(c=>c.y+c.height));v.scale=clamp(Math.min((viewport.clientWidth-70)/(maxX-minX),(viewport.clientHeight-70)/(maxY-minY)),.15,1.5);v.panX=(viewport.clientWidth-(maxX-minX)*v.scale)/2-minX*v.scale;v.panY=(viewport.clientHeight-(maxY-minY)*v.scale)/2-minY*v.scale;updateView();if(viewMode==='canvas')persist();};
 document.getElementById('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,...state},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='training-canvas-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};

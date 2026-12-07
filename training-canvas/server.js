@@ -143,6 +143,16 @@ async function handler(req,res) {
       const r=await conn.query('SELECT payload FROM workspaces WHERE id=$1 FOR UPDATE',[add[1]]);
       if(!r.rows.length){await conn.query('ROLLBACK');return send(res,404,{error:'Workspace not found'});}
       const canvas=normalizeCanvas(r.rows[0].payload)||{cards:[],edges:[],panX:100,panY:85,scale:1};
+      const existing=card.type==='training'?mcpBridge.findDailyWorkout(canvas,card.date):undefined;
+      if(existing){
+        if(!mcpBridge.appendWorkoutNote(existing,note)){
+          await conn.query('ROLLBACK');
+          return send(res,400,{error:'Workout note too large'});
+        }
+        await conn.query('UPDATE workspaces SET payload=$2::jsonb,updated_at=NOW() WHERE id=$1',[add[1],JSON.stringify(canvas)]);
+        await conn.query('COMMIT');
+        return send(res,200,{card:existing});
+      }
       if(canvas.cards.length>=1500){await conn.query('ROLLBACK');return send(res,400,{error:'Too many cards'});}
       canvas.cards.push(card);
       await conn.query('UPDATE workspaces SET payload=$2::jsonb,updated_at=NOW() WHERE id=$1',[add[1],JSON.stringify(canvas)]);

@@ -54,7 +54,7 @@ const toolSchemas=[
  {name:'list_training_profiles',description:'List client or personal training journal profiles from your private Coach Journal.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'read_training_profile',description:'Read all training cards and notes for a named profile ID. Use list_training_profiles first if the ID is unknown.',inputSchema:{type:'object',properties:{profile_id:{type:'string',description:'Exact profile id returned by list_training_profiles'}},required:['profile_id'],additionalProperties:false},annotations:{readOnlyHint:true}},
  {name:'create_training_profile',description:'Create a new profile/workspace in the private Coach Journal. Avoid duplicates by listing first.',inputSchema:{type:'object',properties:{profile_name:{type:'string',description:'Name to show in workspace selector'}},required:['profile_name'],additionalProperties:false},annotations:{destructiveHint:false}},
- {name:'add_training_card',description:'Append one dated, free-form training card to a profile without deleting existing journal cards. If necessary first create or locate the profile. Do not invent exercises, dates, loads or repetitions.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},title:{type:'string'},date:{type:'string',description:'YYYY-MM-DD, or empty if unknown'},note:{type:'string',description:'Free-text session details'},type:{type:'string',enum:['training','goal','habit','milestone']}},required:['profile_id','title','note'],additionalProperties:false},annotations:{destructiveHint:false}},
+ {name:'add_training_card',description:'Append to the existing training note for this profile and date, or create one if needed. If necessary first create or locate the profile. Do not invent exercises, dates, loads or repetitions.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},title:{type:'string'},date:{type:'string',description:'YYYY-MM-DD, or empty if unknown'},note:{type:'string',description:'Free-text session details'},type:{type:'string',enum:['training','goal','habit','milestone']}},required:['profile_id','title','note'],additionalProperties:false},annotations:{destructiveHint:false}},
  {name:'upsert_workout_session',description:'Create ONE Workout card per profile and date, or append exercise updates and corrections to that existing workout. Use for successive exercise reports in the same session; never create a separate card per exercise. Do not invent repetitions, loads, test results or completion.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},date:{type:'string',description:'YYYY-MM-DD session date'},note:{type:'string',description:'New session details; appended to existing workout unless mode is replace'},title:{type:'string',description:'Optional workout title for newly created card'},mode:{type:'string',enum:['append','replace'],description:'append (default) or replace the complete workout note'}},required:['profile_id','date','note'],additionalProperties:false},annotations:{destructiveHint:false}},
  {name:'consolidate_training_cards',description:'Combine explicitly selected existing cards into ONE workout card using the supplied verified consolidated note. The listed cards are removed after merging, so only use when explicitly requested and after reading the profile. Do not include History, Objectives or unrelated workouts.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},card_ids:{type:'array',items:{type:'string'},minItems:2},date:{type:'string'},title:{type:'string'},note:{type:'string'}},required:['profile_id','card_ids','date','title','note'],additionalProperties:false},annotations:{destructiveHint:true}}
 ];
@@ -89,11 +89,11 @@ async function callTool(pool,name,a){
    if(!r.rows.length)throw Error('Profile not found');
    const canvas=r.rows[0].payload;
    if(!canvas||!Array.isArray(canvas.cards))throw Error('Invalid canvas');
-   let card=canvas.cards.find(c=>c.type==='training'&&c.date===a.date&&/^Workout(?:\s|\s*[—–-])/i.test(c.title||''));
+   let card=findDailyWorkout(canvas,a.date);
    let created=false;
    if(card){
-    card.note=a.mode==='replace'?a.note:card.note.trimEnd()+'\n'+a.note;
-    if(card.note.length>15000)throw Error('Workout note too large; consolidate older details first');
+    if(a.mode==='replace')card.note=a.note;
+    else if(!appendWorkoutNote(card,a.note))throw Error('Workout note too large; consolidate older details first');
    }else{
     if(canvas.cards.length>=1500)throw Error('Card limit reached');
     const last=canvas.cards[canvas.cards.length-1];
@@ -142,6 +142,13 @@ async function callTool(pool,name,a){
    if(!r.rows.length){await conn.query('ROLLBACK');throw Error('Profile not found')}
    const canvas=r.rows[0].payload;
    if(!canvas||!Array.isArray(canvas.cards))throw Error('Invalid stored canvas');
+   const existing=card.type==='training'?findDailyWorkout(canvas,date):undefined;
+   if(existing){
+    if(!appendWorkoutNote(existing,card.note))throw Error('Workout note too large; consolidate older details first');
+    await conn.query('UPDATE workspaces SET payload=$2::jsonb,updated_at=NOW() WHERE id=$1',[a.profile_id,JSON.stringify(canvas)]);
+    await conn.query('COMMIT');
+    return {created:false,updated:true,card:existing,profile_id:a.profile_id};
+   }
    if(canvas.cards.length>=1500)throw Error('Card limit reached');
    const last=canvas.cards[canvas.cards.length-1];
    card.x=last?last.x+365:110;card.y=last?last.y:95;
@@ -257,4 +264,18 @@ async function handle(req,res,pool,isAuthorized){
  }
  return false;
 }
-module.exports={init,handle,handles:p=>p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p.startsWith('/.well-known/openid-configuration')};
+function findDailyWorkout(canvas, date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return undefined;
+  return canvas.cards.find(card => card.type === 'training' && card.date === date &&
+    !/^(history|objectives|goals)$/i.test((card.title || '').trim()));
+}
+
+function appendWorkoutNote(card, note) {
+  const previous = (card.note || '').trimEnd();
+  const appended = previous ? previous + '\n' + note : note;
+  if (appended.length > 15000) return false;
+  card.note = appended;
+  return true;
+}
+
+module.exports={findDailyWorkout,appendWorkoutNote,init,handle,handles:p=>p==='/mcp'||p.startsWith('/oauth/')||p.startsWith('/.well-known/oauth-')||p.startsWith('/.well-known/openid-configuration')};
