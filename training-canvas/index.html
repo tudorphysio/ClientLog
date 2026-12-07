@@ -34,9 +34,14 @@ body{background:#fafafa}
 .card-head{align-items:flex-start}.card-title{display:block;resize:none;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.35;min-height:32px;padding:0}.note{height:auto;max-height:560px;overflow-y:auto}
 body{display:flex;flex-direction:column;height:100dvh}.top{flex-shrink:0;flex-wrap:wrap;height:auto;min-height:76px}.workspace{flex:1;min-height:0;height:auto}.view-select{font:14px system-ui,sans-serif;border:1px solid #e4ddd1;border-radius:9px;background:white;color:#504d47;padding:10px;min-height:44px}.timeline{position:absolute;inset:0;overflow:auto;touch-action:pan-y;padding:24px 24px 72px;background:#fafafa;cursor:auto}.timeline[hidden]{display:none}.period{max-width:1400px;margin:0 auto 18px;border:1px solid #e5e0d8;border-radius:12px;background:#fff}.period summary{cursor:pointer;padding:16px;font:600 16px system-ui,sans-serif;color:#504d47}.period-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:14px;padding:0 16px 16px;align-items:start}.timeline-card{border:1px solid #eadfca;border-top:3px solid #c1a36c;border-radius:10px;padding:15px;background:#fffdf8;min-width:0}.timeline-card h3{margin:8px 0;font-size:21px;overflow-wrap:anywhere}.timeline-card p{white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0;font:16px/1.55 Georgia,serif}.timeline-meta{font:12px system-ui,sans-serif;color:#81745c}.timeline-card.milestone{border-top-color:#9b80bd}.timeline-card.habit{border-top-color:#8aa78d}.timeline-card.goal{border-top-color:#c1a36c}.timeline-related{font:13px system-ui,sans-serif;color:#746a59;border-top:1px solid #eee5d6;padding-top:8px;margin-top:10px}.timeline-card button{min-height:34px;padding:5px 10px;margin-top:8px}.timeline-empty{padding:20px;color:#81745c}
 .period-label{position:absolute;pointer-events:none;color:#9b875f;font:600 19px system-ui,sans-serif;white-space:nowrap;border-bottom:1px solid #e4dac7;padding:0 0 8px;letter-spacing:.02em}.period-label small{font:12px system-ui,sans-serif;color:#a49b8a;margin-left:12px}.grouped .card-head{cursor:default}
+.pr-sticker{position:absolute;z-index:2;top:12px;right:12px;width:max-content;max-width:calc(100% - 24px);background:#fffdf8;border:1px solid #d9c69f;border-radius:10px;box-shadow:0 3px 12px #271d1109;touch-action:pan-y}
+.pr-sticker summary{cursor:pointer;padding:10px 14px;font-weight:600}
+.pr-sticker ol{margin:0;padding:0 16px 12px 34px;max-height:45vh;overflow:auto;overscroll-behavior:contain}
+.pr-sticker li{padding:8px 0;line-height:1.55}
+.pr-sticker li span{display:block;font-size:.875rem}
 </style></head><body>
 <header class="top"><div class="brand">Training Canvas <small>Coach Journal · Business</small></div><div class="profile-strip"><label for="profile">Workspace</label><select id="profile" aria-label="Choose workspace"></select><button class="btn" id="newProfile" title="Create a workspace">+ Profile</button><button class="btn" id="editProfile" title="Rename selected workspace">Edit profile</button></div><select id="viewMode" class="view-select" aria-label="Journal view"><option value="canvas">Canvas</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button class="btn primary" id="add">+ New card</button><button class="btn" id="connect">Connect cards</button><button class="btn" id="fit">Fit cards</button><button class="btn" id="zin" title="Zoom in">＋</button><button class="btn" id="zout" title="Zoom out">－</button><button class="btn" id="export">Export</button><button class="btn" id="import">Import</button><input type="file" id="file" accept="application/json" hidden></header>
-<main id="viewport" class="workspace" aria-label="Training canvas"><div id="world" class="world"><svg id="lines" class="lines"></svg><div id="periodLabels"></div><div id="cards"></div></div><div id="empty" class="empty">Add a daily card and write anything.<br>Exercises, feelings, progress, reminders — no fixed fields.</div><section id="timeline" class="timeline" hidden aria-label="Chronological training journal"></section><div class="tool" id="hint">Drag card headers · Drag canvas to move · Use ± to zoom on tablet</div><div class="status"><span id="zoom">100%</span> · <span id="saved">Connecting…</span></div></main>
+<main id="viewport" class="workspace" aria-label="Training canvas"><details class="pr-sticker" id="prSticker" hidden><summary>Exercise PRs</summary><ol id="prList"></ol></details><div id="world" class="world"><svg id="lines" class="lines"></svg><div id="periodLabels"></div><div id="cards"></div></div><div id="empty" class="empty">Add a daily card and write anything.<br>Exercises, feelings, progress, reminders — no fixed fields.</div><section id="timeline" class="timeline" hidden aria-label="Chronological training journal"></section><div class="tool" id="hint">Drag card headers · Drag canvas to move · Use ± to zoom on tablet</div><div class="status"><span id="zoom">100%</span> · <span id="saved">Connecting…</span></div></main>
 <div class="modal" id="modal"><div class="dialog"><h2>New card</h2><label for="title">Title</label><input id="title" placeholder="e.g. Friday training" maxlength="100"><label for="type">Color / type</label><select id="type"><option value="training">Training · blue</option><option value="goal">Goal · gold</option><option value="habit">Habit · green</option><option value="milestone">Milestone · purple</option></select><label for="date">Date (optional)</label><input id="date" type="date"><div class="actions"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="create">Create card</button></div></div></div>
 <script>
 (()=>{
@@ -110,17 +115,96 @@ const uid=()=>typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID()
 function grow(el,min,max){el.style.height='auto';el.style.height=Math.min(max,Math.max(min,el.scrollHeight+2))+'px';}
 function findOpenSpot(){const last=state.cards[state.cards.length-1];const startX=last?last.x+365:110,startY=last?last.y:95;const occupied=state.cards.map(c=>{const el=[...cardsEl.children].find(e=>e.dataset.id===c.id);return {x:c.x,y:c.y,w:330,h:el?el.offsetHeight:Math.min(680,240+Math.ceil((c.note||'').length/32)*24)}});for(let row=0;row<50;row++)for(let col=0;col<10;col++){const x=startX+col*365,y=startY+row*320;const collides=occupied.some(b=>x<b.x+b.w+25&&x+355>b.x&&y<b.y+b.h+25&&y+300>b.y);if(!collides)return {x,y};}return {x:startX,y:startY+state.cards.length*350};}
 function redrawLines(){lines.replaceChildren();for(const [a,b] of state.edges){const from=state.cards.find(c=>c.id===a),to=state.cards.find(c=>c.id===b);if(!from||!to)continue;const a=[...cardsEl.children].find(el=>el.dataset.id===from.id),b=[...cardsEl.children].find(el=>el.dataset.id===to.id);const f=cardPosition(from),t=cardPosition(to);const x1=f.x+165,y1=f.y+(a?a.offsetHeight/2:96),x2=t.x+165,y2=t.y+(b?b.offsetHeight/2:96);const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d','M '+x1+' '+y1+' C '+(x1+x2)/2+' '+y1+', '+(x1+x2)/2+' '+y2+', '+x2+' '+y2);p.setAttribute('fill','none');p.setAttribute('stroke','#d7c8aa');p.setAttribute('stroke-width','2.5');lines.append(p);}}
-function render(){world.hidden=false;timeline.hidden=true;document.getElementById('hint').hidden=false;for(const id of ['connect','fit','zin','zout'])document.getElementById(id).disabled=false;document.getElementById('empty').hidden=state.cards.length>0;cardsEl.replaceChildren();
+const exerciseAliases=new Map([
+  ['trap bar dl','trap bar deadlift'],
+  ['hex bar deadlift','trap bar deadlift'],
+  ['pointing dog','bird dog'],
+  ['reverse hyper','reverse hyperextension'],
+]);
+const prSticker=document.getElementById('prSticker'),prList=document.getElementById('prList');
+const prRows=new Map();
+const completedSet=/^([\p{L}][\p{L}\d ()/'’+-]*?)(?:\s*:\s*|\s+)(?:(\d+(?:[.,]\d+)?)\s*kg\s*(?:[×x]|\bfor\b)\s*(\d+)(?:\s*reps?)?|(\d+)\s*reps?|(\d+(?:[.,]\d+)?)\s*(?:s|sec|seconds))\s*[.]?$/iu;
+
+function collectPRs(cards){
+  const exercises=new Map();
+  for(const card of cards){
+    if(card.type!=='training'||!/^\d{4}-\d{2}-\d{2}$/.test(card.date||''))continue;
+    const date=new Date(card.date+'T00:00:00Z');
+    if(!Number.isFinite(date.getTime())||date.toISOString().slice(0,10)!==card.date)continue;
+    for(const line of (card.note||'').split(/\r?\n/)){
+      const match=line.trim().replace(/^[•*-]\s*/,'').match(completedSet);
+      if(!match)continue;
+      const [,raw,weight,reps,unweightedReps,seconds]=match;
+      const name=raw.trim().toLowerCase().replace(/[-–—]/g,' ').replace(/\s+/g,' ');
+      if(/\b(goal|target|planned|next|warm up|attempt|failed|estimated|unconfirmed|aim)\b/i.test(name))continue;
+      const key=exerciseAliases.get(name)||name;
+      const load=weight===undefined?null:Number(weight.replace(',','.'));
+      const duration=seconds===undefined?null:Number(seconds.replace(',','.'));
+      const count=Number(reps||unweightedReps||0);
+      const candidates=[
+        ['weight',load,count>0?load+' kg × '+count+' reps':''],
+        ['reps',count,count+' reps'+(load===null?'':' at '+load+' kg')],
+        ['duration',/\b(hold|plank|hang|hanging|wall sit|isometric)\b/i.test(key)?duration:null,duration+' s'],
+      ];
+      for(const [metric,value,label] of candidates){
+        if(!Number.isFinite(value)||value<=0)continue;
+        if(!exercises.has(key))exercises.set(key,new Map());
+        const records=exercises.get(key),previous=records.get(metric);
+        if(!previous||value>previous.value||(value===previous.value&&card.date<previous.date)){
+          records.set(metric,{value,date:card.date,label});
+        }
+      }
+    }
+  }
+  return exercises;
+}
+function updatePRSticker(){
+  const exercises=collectPRs(state.cards);
+  prSticker.hidden=exercises.size===0;
+  for(const [key,row] of prRows){
+    if(exercises.has(key))continue;
+    row.element.remove();
+    prRows.delete(key);
+  }
+  for(const [key,records] of exercises){
+    if(!prRows.has(key)){
+      const element=document.createElement('li'),title=document.createElement('strong');
+      title.textContent=key.charAt(0).toUpperCase()+key.slice(1);
+      element.append(title);
+      const next=[...prRows.keys()].sort().find(name=>name>key);
+      prList.insertBefore(element,next?prRows.get(next).element:null);
+      prRows.set(key,{element,metrics:new Map()});
+    }
+    const {element,metrics}=prRows.get(key);
+    for(const [metric,caption] of [['weight','Heaviest'],['reps','Most reps'],['duration','Longest']]){
+      const record=records.get(metric);
+      const text=record?caption+' · '+record.label+' · '+record.date:'';
+      let field=metrics.get(metric);
+      if(!record){
+        field?.remove();
+        metrics.delete(metric);
+        continue;
+      }
+      if(!field){
+        field=document.createElement('span');
+        element.append(field);
+        metrics.set(metric,field);
+      }
+      if(field.textContent!==text)field.textContent=text;
+    }
+  }
+}
+function render(){updatePRSticker();world.hidden=false;timeline.hidden=true;document.getElementById('hint').hidden=false;for(const id of ['connect','fit','zin','zout'])document.getElementById(id).disabled=false;document.getElementById('empty').hidden=state.cards.length>0;cardsEl.replaceChildren();
 for(const c of state.cards){const card=document.createElement('article');card.className='card '+( ['training','goal','habit','milestone'].includes(c.type)?c.type:'training');card.style.left=c.x+'px';card.style.top=c.y+'px';card.dataset.id=c.id;
 const header=document.createElement('div');header.className='card-head';const title=document.createElement('textarea');title.className='card-title';title.rows=1;title.value=c.title||'';title.setAttribute('aria-label','Card title');title.addEventListener('input',()=>{c.title=title.value;grow(title,32,300);if(viewMode!=='canvas')arrangePeriods();redrawLines();persist();});title.addEventListener('pointerdown',e=>e.stopPropagation());
 const link=document.createElement('button');link.className='tiny';link.textContent='↗';link.title='Connect this card';link.addEventListener('click',()=>selectConnection(c.id));
 const remove=document.createElement('button');remove.className='tiny';remove.textContent='×';remove.title='Delete card';remove.addEventListener('click',()=>{if(!confirm('Delete this card?'))return;state.cards=state.cards.filter(x=>x.id!==c.id);state.edges=state.edges.filter(e=>!e.includes(c.id));render();persist();});
 header.append(title,link,remove);header.addEventListener('pointerdown',e=>{if(e.target!==header||viewMode!=='canvas')return;e.preventDefault();e.stopPropagation();header.setPointerCapture(e.pointerId);gesture={kind:'card',id:c.id,x:e.clientX,y:e.clientY,origX:c.x,origY:c.y};});
 const date=document.createElement('div');date.className='date';date.textContent=c.date||'Undated · free-form note';
-const note=document.createElement('textarea');note.className='note';note.placeholder='Write anything here…\n\nSquat 60 × 8\nFelt strong today\nNext time: add mobility';note.value=c.note||'';note.addEventListener('input',()=>{c.note=note.value;grow(note,145,560);if(viewMode!=='canvas')arrangePeriods();redrawLines();persist();});note.addEventListener('pointerdown',e=>e.stopPropagation());
+const note=document.createElement('textarea');note.className='note';note.placeholder='Write anything here…\n\nSquat 60 × 8\nFelt strong today\nNext time: add mobility';note.value=c.note||'';note.addEventListener('input',()=>{c.note=note.value;updatePRSticker();grow(note,145,560);if(viewMode!=='canvas')arrangePeriods();redrawLines();persist();});note.addEventListener('pointerdown',e=>e.stopPropagation());
 card.append(header,date,note);cardsEl.append(card);grow(title,32,300);grow(note,145,560);}arrangePeriods();redrawLines();updateView();}
 function selectConnection(id){if(!connectFrom){connectFrom=id;document.getElementById('hint').textContent='Select ↗ on the second card to connect it';return;}if(connectFrom!==id&&!state.edges.some(e=>e[0]===connectFrom&&e[1]===id)){state.edges.push([connectFrom,id]);persist();}connectFrom=null;document.getElementById('hint').textContent='Drag card headers · Drag background to pan · Wheel/pinch to zoom';redrawLines();}
-viewport.addEventListener('pointerdown',e=>{if(e.target.closest('.card')||e.target.closest('.tool')||e.target.closest('.status'))return;viewport.setPointerCapture(e.pointerId);gesture={kind:'pan',x:e.clientX,y:e.clientY,origX:camera().panX,origY:camera().panY};viewport.classList.add('panning');});
+viewport.addEventListener('pointerdown',e=>{if(e.target.closest('.pr-sticker')||e.target.closest('.card')||e.target.closest('.tool')||e.target.closest('.status'))return;viewport.setPointerCapture(e.pointerId);gesture={kind:'pan',x:e.clientX,y:e.clientY,origX:camera().panX,origY:camera().panY};viewport.classList.add('panning');});
 window.addEventListener('pointermove',e=>{if(!gesture)return;if(gesture.kind==='pan'){camera().panX=gesture.origX+e.clientX-gesture.x;camera().panY=gesture.origY+e.clientY-gesture.y;updateView();}else if(gesture.kind==='card'){const c=state.cards.find(c=>c.id===gesture.id);if(!c)return;c.x=Math.round(gesture.origX+(e.clientX-gesture.x)/state.scale);c.y=Math.round(gesture.origY+(e.clientY-gesture.y)/state.scale);const el=[...cardsEl.children].find(el=>el.dataset.id===c.id);if(el){el.style.left=c.x+'px';el.style.top=c.y+'px';}redrawLines();}});
 window.addEventListener('pointerup',()=>{if(gesture&&viewMode==='canvas')persist();gesture=null;viewport.classList.remove('panning');});
 profileSelect.addEventListener('change',async()=>{clearTimeout(saving);sendCloud();await saveQueue.catch(()=>{});profiles.active=profileSelect.value;state={cards:[],edges:[],panX:100,panY:85,scale:1};cloudReady=false;render();await loadCloud();});
@@ -129,7 +213,7 @@ document.getElementById('editProfile').addEventListener('click',async()=>{if(!cl
 function zoomAt(factor,x,y){const v=camera(),old=v.scale,n=clamp(old*factor,.15,2.5);v.panX=x-(x-v.panX)*n/old;v.panY=y-(y-v.panY)*n/old;v.scale=n;updateView();if(viewMode==='canvas')persist();}
 function zoomBy(factor){zoomAt(factor,viewport.clientWidth/2,viewport.clientHeight/2);}
 document.getElementById('zin').onclick=()=>zoomBy(1.2);document.getElementById('zout').onclick=()=>zoomBy(1/1.2);
-viewport.addEventListener('wheel',e=>{if(e.target.closest('textarea')&&document.activeElement===e.target&&!e.ctrlKey)return;e.preventDefault();const r=viewport.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.001),e.clientX-r.left,e.clientY-r.top);},{passive:false});
+viewport.addEventListener('wheel',e=>{if(e.target.closest('.pr-sticker')||(e.target.closest('textarea')&&document.activeElement===e.target&&!e.ctrlKey))return;e.preventDefault();const r=viewport.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.001),e.clientX-r.left,e.clientY-r.top);},{passive:false});
 document.getElementById('add').onclick=()=>{document.getElementById('modal').classList.add('open');document.getElementById('title').value='';document.getElementById('date').value=new Date().toLocaleDateString('en-CA');document.getElementById('title').focus();};
 document.getElementById('cancel').onclick=()=>document.getElementById('modal').classList.remove('open');
 document.getElementById('create').onclick=()=>{const p=findOpenSpot();state.cards.push({id:uid(),x:p.x,y:p.y,title:document.getElementById('title').value||'Training note',type:document.getElementById('type').value,date:document.getElementById('date').value,note:''});document.getElementById('modal').classList.remove('open');render();persist();};
