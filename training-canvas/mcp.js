@@ -56,6 +56,8 @@ const toolSchemas=[
  {name:'create_training_profile',description:'Create a new profile/workspace in the private Coach Journal. Avoid duplicates by listing first.',inputSchema:{type:'object',properties:{profile_name:{type:'string',description:'Name to show in workspace selector'}},required:['profile_name'],additionalProperties:false},annotations:{destructiveHint:false}},
  {name:'add_training_card',description:'Append to the existing training note for this profile and date, or create one if needed. If necessary first create or locate the profile. Do not invent exercises, dates, loads or repetitions.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},title:{type:'string'},date:{type:'string',description:'YYYY-MM-DD, or empty if unknown'},note:{type:'string',description:'Free-text session details'},type:{type:'string',enum:['training','goal','habit','milestone']}},required:['profile_id','title','note'],additionalProperties:false},annotations:{destructiveHint:false}},
  {name:'upsert_workout_session',description:'Create ONE Workout card per profile and date, or append exercise updates and corrections to that existing workout. Use for successive exercise reports in the same session; never create a separate card per exercise. Do not invent repetitions, loads, test results or completion.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},date:{type:'string',description:'YYYY-MM-DD session date'},note:{type:'string',description:'New session details; appended to existing workout unless mode is replace'},title:{type:'string',description:'Optional workout title for newly created card'},mode:{type:'string',enum:['append','replace'],description:'append (default) or replace the complete workout note'}},required:['profile_id','date','note'],additionalProperties:false},annotations:{destructiveHint:false}},
+ {name:'edit_training_card',description:'Replace the text of one existing note by exact card ID. Read the profile first. Preserve unrelated lines. Apply requested same-day corrections directly and ask before editing older notes.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},card_id:{type:'string'},expected_note:{type:'string',description:'Exact current note from read_training_profile'},note:{type:'string',description:'Complete corrected note, one bullet per line'}},required:['profile_id','card_id','expected_note','note'],additionalProperties:false},annotations:{destructiveHint:true}},
+ {name:'delete_training_card',description:'Delete one entire note only after the user confirms the exact card. Read the profile first.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},card_id:{type:'string'},expected_note:{type:'string',description:'Exact current note from read_training_profile'},confirmed:{type:'boolean',const:true}},required:['profile_id','card_id','expected_note','confirmed'],additionalProperties:false},annotations:{destructiveHint:true}},
  {name:'consolidate_training_cards',description:'Combine explicitly selected existing cards into ONE workout card using the supplied verified consolidated note. The listed cards are removed after merging, so only use when explicitly requested and after reading the profile. Do not include History, Objectives or unrelated workouts.',inputSchema:{type:'object',properties:{profile_id:{type:'string'},card_ids:{type:'array',items:{type:'string'},minItems:2},date:{type:'string'},title:{type:'string'},note:{type:'string'}},required:['profile_id','card_ids','date','title','note'],additionalProperties:false},annotations:{destructiveHint:true}}
 ];
 const validId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,90}$/.test(s);
@@ -78,6 +80,32 @@ async function callTool(pool,name,a){
   const canvas={cards:[],edges:[],panX:100,panY:85,scale:1};
   const r=await pool.query('INSERT INTO workspaces(id,name,payload) VALUES($1,$2,$3::jsonb) RETURNING id,name',[id,name,JSON.stringify(canvas)]);
   return {profile:r.rows[0],created:true};
+ }
+ if(name==='edit_training_card'||name==='delete_training_card'){
+  const deleting=name==='delete_training_card';
+  if(!validId(a.profile_id)||!validId(a.card_id)||typeof a.expected_note!=='string')throw Error('Invalid note selection');
+  if(deleting&&a.confirmed!==true)throw Error('Confirm deletion of this exact note first');
+  if(!deleting&&(typeof a.note!=='string'||a.note.length>15000))throw Error('Invalid note text');
+  const conn=await pool.connect();
+  try{
+   await conn.query('BEGIN');
+   const r=await conn.query('SELECT payload FROM workspaces WHERE id=$1 FOR UPDATE',[a.profile_id]);
+   const canvas=r.rows[0]?.payload;
+   if(!canvas||!Array.isArray(canvas.cards))throw Error('Profile not found or invalid canvas');
+   const index=canvas.cards.findIndex(card=>card.id===a.card_id);
+   if(index<0)throw Error('Note not found');
+   const card=canvas.cards[index];
+   if((card.note??'')!==a.expected_note)throw Error('The note changed. Read it again before proceeding.');
+   if(deleting){
+    canvas.cards.splice(index,1);
+    canvas.edges=(canvas.edges||[]).filter(edge=>!edge.includes(card.id));
+   }else{
+    card.note=a.note;
+   }
+   await conn.query('UPDATE workspaces SET payload=$2::jsonb,updated_at=NOW() WHERE id=$1',[a.profile_id,JSON.stringify(canvas)]);
+   await conn.query('COMMIT');
+   return deleting?{deleted:true,card_id:card.id,profile_id:a.profile_id}:{updated:true,card,profile_id:a.profile_id};
+  }catch(e){await conn.query('ROLLBACK');throw e}finally{conn.release()}
  }
  if(name==='upsert_workout_session'){
   if(!validId(a.profile_id)||typeof a.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(a.date))throw Error('Invalid profile or date');
