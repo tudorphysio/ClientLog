@@ -143,6 +143,19 @@ async function handler(req,res) {
     const result=await pool.query('UPDATE workspaces SET name=$2,updated_at=NOW() WHERE id=$1 RETURNING id,name,updated_at',[m[1],body.name.trim()]);
     return result.rows.length?send(res,200,result.rows[0]):send(res,404,{error:'Workspace not found'});
   }
+  if(m&&req.method==='DELETE'){
+    if(m[1]==='business')return send(res,403,{error:'The Business workspace cannot be deleted'});
+    const body=await jsonBody(req);
+    if(!body||typeof body.confirmation_name!=='string'||!body.confirmation_name||body.confirmation_name.length>100)return send(res,400,{error:'Confirm the exact profile name'});
+    // One atomic statement removes only the confirmed ID and name; foreign-key
+    // cascade removes its overview position. Remove any legacy note backup too.
+    const result=await pool.query(`WITH removed AS (
+      DELETE FROM workspaces WHERE id=$1 AND name=$2 RETURNING id
+    ), cleanup AS (
+      DELETE FROM coach_journal_migration_backups WHERE workspace_id IN (SELECT id FROM removed)
+    ) SELECT id FROM removed`,[m[1],body.confirmation_name]);
+    return result.rows.length?send(res,200,{deleted:true,id:result.rows[0].id}):send(res,409,{error:'Profile not found or name changed. Reload and confirm the current name.'});
+  }
   if(m&&req.method==='PUT'){
     const body=await jsonBody(req),canvas=normalizeCanvas(body);
     if(!canvas)return send(res,400,{error:'Invalid canvas'});
