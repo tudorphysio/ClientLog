@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coach Journal · Business Workspace</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coach Journal</title>
 <style>
 :root{font-family:Inter,ui-sans-serif,system-ui,sans-serif;color:#e7e9f0;background:#11131b}*{box-sizing:border-box}body{margin:0;overflow:hidden}button,input,textarea,select{font:inherit}button{cursor:pointer}.top{height:66px;display:flex;align-items:center;gap:10px;padding:11px 17px;background:#1a1d28;border-bottom:1px solid #333748;position:relative;z-index:5}.brand{font-weight:800;letter-spacing:-.5px;margin-right:auto}.brand small{color:#a2a9c0;font-weight:500;margin-left:10px}.btn{background:#2a3041;border:1px solid #464d63;color:#f1f3fc;border-radius:9px;padding:9px 12px}.btn:hover{background:#38405a}.primary{background:#e9bc66;color:#171920;border-color:#e9bc66;font-weight:700}.primary:hover{background:#f9d48b}.workspace{height:calc(100dvh - 66px);position:relative;overflow:hidden;cursor:grab;background-color:#11131b;background-image:radial-gradient(#303544 1px,transparent 1px);background-size:24px 24px;touch-action:none}.workspace.panning{cursor:grabbing}.world{position:absolute;left:0;top:0;transform-origin:0 0}.lines{position:absolute;left:0;top:0;width:1px;height:1px;overflow:visible;pointer-events:none}.card{width:290px;min-height:155px;position:absolute;border-radius:14px;background:#262e3c;border:1px solid #526078;box-shadow:0 10px 30px #0005;display:flex;flex-direction:column;overflow:hidden;cursor:default;touch-action:none}.card.training{border-top:5px solid #8aabdc}.card.goal{border-top:5px solid #f1c46c}.card.habit{border-top:5px solid #8cc6a0}.card.milestone{border-top:5px solid #b69de7}.card-head{padding:12px 12px 8px;display:flex;gap:6px;align-items:center;cursor:grab;touch-action:none}.card-head:active{cursor:grabbing}.card-title{min-width:0;flex:1;background:none;color:#fff;border:0;font-size:16px;font-weight:700;outline:none}.date{margin:0 12px 6px;color:#aab4c6;font-size:12px}.note{background:#1f2632;color:#e5e9f4;border:1px solid #404a60;border-radius:9px;margin:6px 12px 12px;padding:10px;resize:vertical;min-height:100px;line-height:1.5;white-space:pre-wrap;outline:none}.note:focus{border-color:#e3b763}.tiny{padding:4px 7px;border-radius:6px;background:transparent;color:#b5bbca;border:0}.tiny:hover{background:#384354;color:white}.tool{position:absolute;left:16px;bottom:18px;z-index:4;background:#1c2230;border:1px solid #414b60;border-radius:12px;padding:8px 12px;color:#b9c3d4;font-size:12px;max-width:calc(100% - 32px)}.status{position:absolute;right:16px;bottom:18px;z-index:4;background:#1c2230;border:1px solid #414b60;border-radius:12px;padding:8px;font-size:12px}.empty{position:absolute;top:25%;left:50%;transform:translateX(-50%);color:#b7c0d0;text-align:center;pointer-events:none}.modal{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:#0009;z-index:10;padding:16px}.modal.open{display:flex}.dialog{width:min(400px,100%);background:#252b3a;border:1px solid #535d75;border-radius:15px;padding:20px}.dialog h2{margin:0 0 15px}.dialog label{display:block;margin:10px 0 5px;color:#b9c3d4;font-size:13px}.dialog input,.dialog select{width:100%;border-radius:8px;padding:10px;background:#181e29;border:1px solid #576177;color:#fff}.actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}@media(max-width:700px){.top{height:auto;min-height:66px;flex-wrap:wrap;padding:8px}.brand{width:100%;margin:0}.brand small{display:none}.btn{padding:7px 9px;font-size:12px}.workspace{height:calc(100dvh - 98px)}.tool{font-size:11px}}
 /* Quiet luxury / tablet-first business workspace */
@@ -48,21 +48,48 @@ body{display:flex;flex-direction:column;height:100dvh}.top{flex-shrink:0;flex-wr
 .note-body textarea.note { display: block; width: 100%; margin: 0; border: 0; padding: 12px 0; max-height: none; resize: none; overflow: hidden; }
 .note-body [hidden] { display: none !important; }
 .card:focus-within { z-index: 2; }
+/* Profile home: independent canvas, no training-note writes. */
+[hidden]{display:none!important}
+body.overview-mode #editProfile,body.overview-mode #viewMode,body.overview-mode #add,body.overview-mode #connect,body.overview-mode #export,body.overview-mode #import,body.overview-mode #allProfiles{display:none}
+.profile-strip select{max-width:220px}
+#profileOverview{position:absolute;inset:0;overflow:hidden;background:radial-gradient(#ded8cd 1px,transparent 1px);background-size:24px 24px;touch-action:none}
+#profileWorld{position:absolute;left:0;top:0;transform-origin:0 0}
+.overview-heading{position:absolute;top:18px;left:24px;z-index:2;pointer-events:none;padding:10px 18px;background:#fffdf9ed;border:1px solid #e4ddd1;border-radius:10px;box-shadow:0 3px 12px #271d1109}
+.overview-heading h1{font-size:20px;line-height:1.25;margin:0 0 2px;color:#302e2a;font-weight:650}
+.overview-heading p{font-size:14px;margin:0;color:#746a59}
+.profile-card{position:absolute;width:220px;height:105px;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid #e4d8c2;border-top:3px solid #b59b68;border-radius:13px;padding:15px;background:#fffdf9;color:#302e2a;box-shadow:0 5px 14px #271d1110;touch-action:none;cursor:grab;user-select:none}
+.profile-card:hover{background:#fffaf0;border-color:#b59b68;box-shadow:0 8px 19px #271d1119}
+.profile-card:active{cursor:grabbing}
+.profile-card:focus-visible{outline:3px solid #b59b68;outline-offset:3px}
+.profile-card.dragging{z-index:2;box-shadow:0 12px 30px #271d1129}
+.profile-avatar{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#eee6d5;color:#695330;font-weight:650;font-size:15px}
+.profile-name{font-size:16px;line-height:1.3;font-weight:650;overflow-wrap:anywhere}
+.profile-subtitle{display:block;font-size:13px;font-weight:400;color:#746a59;margin-top:4px}
+@media(max-width:700px){.overview-heading{top:10px;left:10px;padding:8px 13px}.overview-heading h1{font-size:18px}.profile-strip select{max-width:48vw}body.overview-mode #hint{display:block;bottom:60px;left:10px;max-width:calc(100% - 20px)}}
 </style></head><body>
-<header class="top"><div class="brand">Training Canvas <small>Coach Journal · Business</small></div><div class="profile-strip"><label for="profile">Workspace</label><select id="profile" aria-label="Choose workspace"></select><button class="btn" id="newProfile" title="Create a workspace">+ Profile</button><button class="btn" id="editProfile" title="Rename selected workspace">Edit profile</button></div><select id="viewMode" class="view-select" aria-label="Journal view"><option value="canvas">Canvas</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button class="btn primary" id="add">+ New card</button><button class="btn" id="connect">Connect cards</button><button class="btn" id="fit">Fit cards</button><button class="btn" id="zin" title="Zoom in">＋</button><button class="btn" id="zout" title="Zoom out">－</button><button class="btn" id="export">Export</button><button class="btn" id="import">Import</button><input type="file" id="file" accept="application/json" hidden></header>
-<main id="viewport" class="workspace" aria-label="Training canvas"><details class="pr-sticker" id="prSticker" hidden><summary>Exercise PRs</summary><ol id="prList"></ol></details><div id="world" class="world"><svg id="lines" class="lines"></svg><div id="periodLabels"></div><div id="cards"></div></div><div id="empty" class="empty">Add a daily card and write anything.<br>Exercises, feelings, progress, reminders — no fixed fields.</div><section id="timeline" class="timeline" hidden aria-label="Chronological training journal"></section><div class="tool" id="hint">Drag card headers · Drag canvas to move · Use ± to zoom on tablet</div><div class="status"><span id="zoom">100%</span> · <span id="saved">Connecting…</span></div></main>
+<header class="top"><div class="brand">Training Canvas <small id="workspaceCaption">Coach Journal · All profiles</small></div><div class="profile-strip"><label for="profile">Workspace</label><button class="btn" id="allProfiles" type="button">All profiles</button><select id="profile" aria-label="Choose workspace"></select><button class="btn" id="newProfile" title="Create a workspace">+ Profile</button><button class="btn" id="editProfile" title="Rename selected workspace">Edit profile</button></div><select id="viewMode" class="view-select" aria-label="Journal view"><option value="canvas">Canvas</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select><button class="btn primary" id="add">+ New card</button><button class="btn" id="connect">Connect cards</button><button class="btn" id="fit">Fit cards</button><button class="btn" id="zin" title="Zoom in">＋</button><button class="btn" id="zout" title="Zoom out">－</button><button class="btn" id="export">Export</button><button class="btn" id="import">Import</button><input type="file" id="file" accept="application/json" hidden></header>
+<main id="viewport" class="workspace" aria-label="Training canvas"><section id="profileOverview" aria-label="All profiles canvas" hidden><div id="profileWorld"></div><div class="overview-heading"><h1>All profiles</h1><p id="profileCount">Loading profiles…</p></div></section><details class="pr-sticker" id="prSticker" hidden><summary>Exercise PRs</summary><ol id="prList"></ol></details><div id="world" class="world"><svg id="lines" class="lines"></svg><div id="periodLabels"></div><div id="cards"></div></div><div id="empty" class="empty">Add a daily card and write anything.<br>Exercises, feelings, progress, reminders — no fixed fields.</div><section id="timeline" class="timeline" hidden aria-label="Chronological training journal"></section><div class="tool" id="hint">Drag card headers · Drag canvas to move · Use ± to zoom on tablet</div><div class="status"><span id="zoom">100%</span> · <span id="saved">Connecting…</span></div></main>
 <div class="modal" id="modal"><div class="dialog"><h2>New card</h2><label for="title">Title</label><input id="title" placeholder="e.g. Friday training" maxlength="100"><label for="type">Color / type</label><select id="type"><option value="training">Training · blue</option><option value="goal">Goal · gold</option><option value="habit">Habit · green</option><option value="milestone">Milestone · purple</option></select><label for="date">Date (optional)</label><input id="date" type="date"><div class="actions"><button class="btn" id="cancel">Cancel</button><button class="btn primary" id="create">Create card</button></div></div></div>
 <script>
 (()=>{
 'use strict';
-const LEGACY_KEY='training-canvas-v1',PROFILE_KEY='training-canvas-profiles-v1';
-let profiles;try{profiles=JSON.parse(localStorage.getItem(PROFILE_KEY)||'null')}catch(_){}
-if(!profiles||!Array.isArray(profiles.items)||!profiles.items.length)profiles={active:'business',items:[{id:'business',name:'Business workspace'}]};
-if(!profiles.items.some(p=>p.id===profiles.active))profiles.active=profiles.items[0].id;
-const KEY=()=>profiles.active==='business'?LEGACY_KEY:LEGACY_KEY+'-'+profiles.active;
-const storeProfiles=()=>{};
+// The overview is a view, never a real workspace or a saved training canvas.
+const profiles={active:'',items:[]};
 const profileSelect=document.getElementById('profile');
-function showProfiles(){profileSelect.replaceChildren();for(const p of profiles.items){const opt=document.createElement('option');opt.value=p.id;opt.textContent=p.name;profileSelect.append(opt)}profileSelect.value=profiles.active}
+const allProfiles=document.getElementById('allProfiles');
+const overview=document.getElementById('profileOverview'),profileWorld=document.getElementById('profileWorld');
+const profilePositions=new Map(),pendingLayouts=new Set();
+const overviewCamera={panX:24,panY:105,scale:1};
+let overviewGesture=null,overviewInitialized=false,refreshingProfiles=false,navigationBusy=false;
+function orderProfiles(items){return [...items].sort((a,b)=>Number(b.id==='business')-Number(a.id==='business')||a.name.localeCompare(b.name)||a.id.localeCompare(b.id))}
+function showProfiles(){
+  const home=document.createElement('option');home.value='';home.textContent='All profiles';
+  profileSelect.replaceChildren(home);
+  for(const p of orderProfiles(profiles.items)){const opt=document.createElement('option');opt.value=p.id;opt.textContent=p.name;profileSelect.append(opt)}
+  profileSelect.value=profiles.active;
+  document.getElementById('workspaceCaption').textContent='Coach Journal · '+(profiles.items.find(p=>p.id===profiles.active)?.name||'All profiles');
+}
+function setProfiles(items){profiles.items=items.map(x=>({id:x.id,name:x.name,profile_x:x.profile_x,profile_y:x.profile_y}));showProfiles();}
 showProfiles();
 const viewport=document.getElementById('viewport'),world=document.getElementById('world'),cardsEl=document.getElementById('cards'),lines=document.getElementById('lines');
 let state={cards:[],edges:[],panX:100,panY:85,scale:1};
@@ -71,7 +98,7 @@ function periodFor(date,mode){if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.
 const periodLabels=document.getElementById('periodLabels');
 const arranged=new Map();
 let groupedCamera={panX:55,panY:55,scale:1};
-const camera=()=>viewMode==='canvas'?state:groupedCamera;
+const camera=()=>!profiles.active?overviewCamera:viewMode==='canvas'?state:groupedCamera;
 function cardPosition(c){return viewMode==='canvas'?c:(arranged.get(c.id)||c);}
 function arrangePeriods(){periodLabels.replaceChildren();arranged.clear();world.classList.toggle('grouped',viewMode!=='canvas');if(viewMode==='canvas')return;const groups=new Map();for(const c of state.cards){const p=periodFor(c.date,viewMode);if(!groups.has(p.key))groups.set(p.key,{...p,cards:[]});groups.get(p.key).cards.push(c);}const ordered=[...groups.values()].sort((a,b)=>a.key==='undated'?1:b.key==='undated'?-1:a.key.localeCompare(b.key));const elements=new Map([...cardsEl.children].map(el=>[el.dataset.id,el]));let y=35;for(const g of ordered){const cards=[...g.cards].sort((a,b)=>String(a.date||'').localeCompare(String(b.date||'')));const label=document.createElement('div');label.className='period-label';label.style.left='40px';label.style.top=y+'px';label.style.width=Math.max(noteWidth,cards.reduce((width,c)=>width+(elements.get(c.id)?.offsetWidth||noteWidth)+35,-35))+'px';label.textContent=g.label;const count=document.createElement('small');count.textContent=g.cards.filter(c=>c.type==='training').length+' training sessions';label.append(count);periodLabels.append(label);y+=52;let height=0,x=40;cards.forEach(c=>{const pos={x,y};arranged.set(c.id,pos);const el=elements.get(c.id);if(el){el.style.left=pos.x+'px';el.style.top=pos.y+'px';height=Math.max(height,el.offsetHeight);}x+=(el?.offsetWidth||noteWidth)+35;});y+=Math.max(180,height)+58;}}
 function setView(mode){viewMode=mode;viewSelect.value=mode;connectFrom=null;gesture=null;viewport.classList.remove('panning');if(mode!=='canvas')groupedCamera={panX:35,panY:25,scale:1};render();}
@@ -87,15 +114,17 @@ async function request(url,options={}){
 }
 async function loadCloud(){
   loadingCloud=true;
+  syncControls();
   editRevision++;
   try{
     const list=await request('/api/workspaces');
-    profiles.items=list.items.map(x=>({id:x.id,name:x.name}));
-    if(!profiles.items.some(p=>p.id===profiles.active))profiles.active='business';
-    showProfiles();
-    const active=await request('/api/workspaces/'+encodeURIComponent(profiles.active));
-    const payload=active.payload;
-    state=payload&&Array.isArray(payload.cards)&&Array.isArray(payload.edges)?payload:{cards:[],edges:[],panX:100,panY:85,scale:1};
+    setProfiles(list.items);
+    if(profiles.active&&!profiles.items.some(p=>p.id===profiles.active)){profiles.active='';showProfiles();}
+    if(profiles.active){
+      const active=await request('/api/workspaces/'+encodeURIComponent(profiles.active));
+      const payload=active.payload;
+      state=payload&&Array.isArray(payload.cards)&&Array.isArray(payload.edges)?payload:{cards:[],edges:[],panX:100,panY:85,scale:1};
+    }else state={cards:[],edges:[],panX:100,panY:85,scale:1};
     dirty=false;
     cloudReady=true;
     if(viewMode!=='canvas')groupedCamera={panX:35,panY:25,scale:1};
@@ -104,10 +133,11 @@ async function loadCloud(){
   }catch(e){
     document.getElementById('saved').textContent='Cloud unavailable: '+e.message;
     cloudReady=false;
-  }finally{loadingCloud=false}
+    if(!profiles.active)document.getElementById('profileCount').textContent='Could not load profiles — reload to retry';
+  }finally{loadingCloud=false;syncControls()}
 }
 const sendCloud=()=>{
-  if(!cloudReady||loadingCloud)return;
+  if(!profiles.active||!cloudReady||loadingCloud)return;
   const workspace=profiles.active;
   const payload=JSON.stringify(state);
   const revision=editRevision;
@@ -126,7 +156,7 @@ const sendCloud=()=>{
 state.cards=state.cards.filter(c=>c&&typeof c.id==='string');state.edges=state.edges.filter(e=>Array.isArray(e)&&e.length===2);
 let saving,gesture=null,connectFrom=null,connectMode=false;const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const persist=()=>{
-  if(loadingCloud||!cloudReady)return;
+  if(!profiles.active||loadingCloud||!cloudReady)return;
   dirty=true;
   editRevision++;
   clearTimeout(saving);
@@ -134,7 +164,7 @@ const persist=()=>{
 };
 
 function canRefresh(){
-  return cloudReady&&!loadingCloud&&!dirty&&!pendingSaves&&!gesture&&
+  return !!profiles.active&&cloudReady&&!loadingCloud&&!dirty&&!pendingSaves&&!gesture&&
     !document.hidden&&!document.activeElement?.matches('textarea');
 }
 
@@ -158,7 +188,7 @@ async function refreshCanvas(){
   }
 }
 
-const updateView=()=>{const v=camera();world.style.transform='translate('+v.panX+'px,'+v.panY+'px) scale('+v.scale+')';document.getElementById('zoom').textContent=Math.round(v.scale*100)+'%';};
+const updateView=()=>{const v=camera(),target=profiles.active?world:profileWorld;target.style.transform='translate('+v.panX+'px,'+v.panY+'px) scale('+v.scale+')';document.getElementById('zoom').textContent=Math.round(v.scale*100)+'%';};
 const position=(e)=>({x:(e.clientX-viewport.getBoundingClientRect().left-state.panX)/state.scale,y:(e.clientY-viewport.getBoundingClientRect().top-state.panY)/state.scale});
 const uid=()=>typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():'card-'+Date.now()+'-'+Math.random().toString(16).slice(2);
 function grow(el,min,max){el.style.height='auto';el.style.height=Math.min(max,Math.max(min,el.scrollHeight+2))+'px';}
@@ -264,7 +294,109 @@ function updatePRSticker(){
     }
   }
 }
-function render(){updatePRSticker();world.hidden=false;timeline.hidden=true;document.getElementById('hint').hidden=false;for(const id of ['connect','fit','zin','zout'])document.getElementById(id).disabled=false;document.getElementById('empty').hidden=state.cards.length>0;cardsEl.replaceChildren();
+function syncControls(){
+  const busy=loadingCloud||navigationBusy;
+  profileSelect.disabled=busy;
+  allProfiles.disabled=busy;
+  document.getElementById('newProfile').disabled=busy||!cloudReady;
+  for(const id of ['editProfile','viewMode','add','connect','export','import'])document.getElementById(id).disabled=busy||!cloudReady||!profiles.active;
+}
+function assignProfilePositions(){
+  const occupied=[],pending=new Map([...profilePositions].filter(([id])=>pendingLayouts.has(id)));
+  profilePositions.clear();
+  const items=orderProfiles(profiles.items);
+  for(const p of items)if(pending.has(p.id)||(Number.isFinite(p.profile_x)&&Number.isFinite(p.profile_y))){
+    const pos=pending.get(p.id)||{x:p.profile_x,y:p.profile_y};profilePositions.set(p.id,pos);occupied.push(pos);
+  }
+  let slot=0;
+  for(const p of items){
+    if(profilePositions.has(p.id))continue;
+    let pos;
+    do{pos={x:(slot%4)*248,y:Math.floor(slot/4)*132};slot++;}
+    while(occupied.some(o=>Math.abs(o.x-pos.x)<232&&Math.abs(o.y-pos.y)<117));
+    profilePositions.set(p.id,pos);occupied.push(pos);
+  }
+}
+function setProfileCardPosition(card,pos){card.style.left=pos.x+'px';card.style.top=pos.y+'px';}
+function fitProfiles(initial=false){
+  if(!profilePositions.size)return;
+  const values=[...profilePositions.values()],minX=Math.min(...values.map(p=>p.x)),minY=Math.min(...values.map(p=>p.y)),maxX=Math.max(...values.map(p=>p.x+220)),maxY=Math.max(...values.map(p=>p.y+105));
+  const width=maxX-minX,height=maxY-minY;
+  const availableW=Math.max(120,viewport.clientWidth-48),availableH=Math.max(120,viewport.clientHeight-150);
+  const fit=Math.min(1.2,availableW/width,availableH/height);
+  if(initial&&fit<.72){overviewCamera.scale=Math.min(1,Math.max(.72,(viewport.clientWidth-30)/220));overviewCamera.panX=24-minX*overviewCamera.scale;overviewCamera.panY=105-minY*overviewCamera.scale;}
+  else{overviewCamera.scale=clamp(fit,.15,1.2);overviewCamera.panX=(viewport.clientWidth-width*overviewCamera.scale)/2-minX*overviewCamera.scale;overviewCamera.panY=90+Math.max(0,(availableH-height*overviewCamera.scale)/2)-minY*overviewCamera.scale;}
+  updateView();
+}
+async function saveProfilePosition(p,card,old,pos){
+  pendingLayouts.add(p.id);
+  document.getElementById('saved').textContent='Saving layout…';
+  // Initialize any untouched positions as well, so moving one card never shifts
+  // the other cards when the dashboard is reopened. The server never overwrites
+  // an existing position for these initialization entries.
+  const initial=profiles.items.filter(q=>q.id!==p.id&&!pendingLayouts.has(q.id)&&!Number.isFinite(q.profile_x)&&profilePositions.has(q.id)).map(q=>({id:q.id,...profilePositions.get(q.id)}));
+  try{
+    await request('/api/profile-layout/'+encodeURIComponent(p.id),{method:'PUT',body:JSON.stringify({...pos,initial})});
+    for(const entry of initial){const q=profiles.items.find(x=>x.id===entry.id);if(q&&!pendingLayouts.has(q.id)&&!Number.isFinite(q.profile_x)){q.profile_x=entry.x;q.profile_y=entry.y;}}
+    p.profile_x=pos.x;p.profile_y=pos.y;
+    const current=profiles.items.find(x=>x.id===p.id);
+    if(current){current.profile_x=pos.x;current.profile_y=pos.y;}
+    if(!profiles.active)document.getElementById('saved').textContent='Layout saved';
+  }catch(e){
+    profilePositions.set(p.id,old);
+    const visibleCard=[...profileWorld.children].find(el=>el.dataset.profileId===p.id);
+    if(visibleCard)setProfileCardPosition(visibleCard,old);
+    if(!profiles.active)document.getElementById('saved').textContent='Layout save failed — try again';
+    console.error(e);
+  }finally{pendingLayouts.delete(p.id);}
+}
+function renderOverview(){
+  document.body.classList.add('overview-mode');
+  overview.hidden=false;world.hidden=true;timeline.hidden=true;prSticker.hidden=true;document.getElementById('empty').hidden=true;
+  document.getElementById('hint').hidden=false;document.getElementById('hint').textContent='Click a profile to open · Drag cards to arrange · Drag the background to pan';
+  document.getElementById('fit').textContent='Fit profiles';
+  document.getElementById('profileCount').textContent=cloudReady?profiles.items.length+' profile'+(profiles.items.length===1?'':'s'):'Loading profiles…';
+  assignProfilePositions();
+  profileWorld.replaceChildren();
+  for(const p of orderProfiles(profiles.items)){
+    const pos=profilePositions.get(p.id),card=document.createElement('button');
+    card.className='profile-card';card.type='button';card.dataset.profileId=p.id;
+    card.setAttribute('aria-label','Open '+p.name);card.title='Click to open; drag or use arrow keys to move';
+    const avatar=document.createElement('span');avatar.className='profile-avatar';avatar.setAttribute('aria-hidden','true');avatar.textContent=p.name.trim().split(/\s+/).slice(0,2).map(w=>w[0]?.toUpperCase()||'').join('');
+    const name=document.createElement('span');name.className='profile-name';name.textContent=p.name;
+    if(p.id==='business'){const subtitle=document.createElement('span');subtitle.className='profile-subtitle';subtitle.textContent='Business notes';name.append(subtitle);}
+    card.append(avatar,name);setProfileCardPosition(card,pos);profileWorld.append(card);
+    card.addEventListener('pointerdown',e=>{
+      if(e.button!==0||overviewGesture||navigationBusy)return;
+      e.stopPropagation();card.setPointerCapture(e.pointerId);
+      overviewGesture={kind:'profile',pointerId:e.pointerId,p,card,startX:e.clientX,startY:e.clientY,old:{...profilePositions.get(p.id)},moved:false};
+    });
+    card.addEventListener('click',e=>{if(e.detail===0&&!navigationBusy)switchProfile(p.id)});
+    card.addEventListener('keydown',e=>{
+      const moves={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]};
+      if(!moves[e.key]||pendingLayouts.has(p.id)||overviewGesture)return;
+      e.preventDefault();const old={...profilePositions.get(p.id)},[dx,dy]=moves[e.key],pos={x:old.x+dx,y:old.y+dy};
+      profilePositions.set(p.id,pos);setProfileCardPosition(card,pos);saveProfilePosition(p,card,old,pos);
+    });
+  }
+  updateView();syncControls();
+  if(cloudReady&&!overviewInitialized&&profilePositions.size){overviewInitialized=true;fitProfiles(true);}
+}
+async function refreshOverview(){
+  if(profiles.active||!cloudReady||loadingCloud||navigationBusy||refreshingProfiles||overviewGesture||pendingLayouts.size||document.hidden)return;
+  refreshingProfiles=true;
+  try{
+    const list=await request('/api/workspaces',{cache:'no-store'});
+    if(profiles.active||loadingCloud||navigationBusy||overviewGesture||pendingLayouts.size)return;
+    const next=list.items.map(x=>({id:x.id,name:x.name,profile_x:x.profile_x,profile_y:x.profile_y}));
+    if(JSON.stringify(orderProfiles(next))!==JSON.stringify(orderProfiles(profiles.items))){setProfiles(list.items);renderOverview();}
+  }catch(e){console.debug('Profile refresh will retry',e)}finally{refreshingProfiles=false;}
+}
+function render(){
+  if(!profiles.active){renderOverview();return;}
+  document.body.classList.remove('overview-mode');overview.hidden=true;
+  document.getElementById('fit').textContent='Fit cards';document.getElementById('hint').textContent='Drag card headers · Drag canvas to move · Use ± to zoom on tablet';syncControls();
+  updatePRSticker();world.hidden=false;timeline.hidden=true;document.getElementById('hint').hidden=false;for(const id of ['connect','fit','zin','zout'])document.getElementById(id).disabled=false;document.getElementById('empty').hidden=state.cards.length>0;cardsEl.replaceChildren();
 for(const c of state.cards){const card=document.createElement('article');card.className='card '+( ['training','goal','habit','milestone'].includes(c.type)?c.type:'training');card.style.left=c.x+'px';card.style.top=c.y+'px';card.dataset.id=c.id;
 const header=document.createElement('div');header.className='card-head';const title=document.createElement('textarea');title.className='card-title';title.rows=1;title.value=c.title||'';title.setAttribute('aria-label','Card title');title.addEventListener('input',()=>{c.title=title.value;grow(title,32,300);if(viewMode!=='canvas')arrangePeriods();redrawLines();persist();});title.addEventListener('pointerdown',e=>e.stopPropagation());
 const link=document.createElement('button');link.className='tiny';link.textContent='↗';link.title='Connect this card';link.addEventListener('click',()=>selectConnection(c.id));
@@ -307,13 +439,60 @@ card.append(header,date,body);cardsEl.append(card);grow(title,32,300);
 layoutNote(card,points,c.note);
 }arrangePeriods();redrawLines();updateView();}
 function selectConnection(id){if(!connectFrom){connectFrom=id;document.getElementById('hint').textContent='Select ↗ on the second card to connect it';return;}if(connectFrom!==id&&!state.edges.some(e=>e[0]===connectFrom&&e[1]===id)){state.edges.push([connectFrom,id]);persist();}connectFrom=null;document.getElementById('hint').textContent='Drag card headers · Drag background to pan · Wheel/pinch to zoom';redrawLines();}
-viewport.addEventListener('pointerdown',e=>{if(e.target.closest('.pr-sticker')||e.target.closest('.card')||e.target.closest('.tool')||e.target.closest('.status'))return;viewport.setPointerCapture(e.pointerId);gesture={kind:'pan',x:e.clientX,y:e.clientY,origX:camera().panX,origY:camera().panY};viewport.classList.add('panning');});
-window.addEventListener('pointermove',e=>{if(!gesture)return;if(gesture.kind==='pan'){camera().panX=gesture.origX+e.clientX-gesture.x;camera().panY=gesture.origY+e.clientY-gesture.y;updateView();}else if(gesture.kind==='card'){const c=state.cards.find(c=>c.id===gesture.id);if(!c)return;c.x=Math.round(gesture.origX+(e.clientX-gesture.x)/state.scale);c.y=Math.round(gesture.origY+(e.clientY-gesture.y)/state.scale);const el=[...cardsEl.children].find(el=>el.dataset.id===c.id);if(el){el.style.left=c.x+'px';el.style.top=c.y+'px';}redrawLines();}});
-window.addEventListener('pointerup',()=>{if(gesture&&viewMode==='canvas')persist();gesture=null;viewport.classList.remove('panning');});
-profileSelect.addEventListener('change',async()=>{clearTimeout(saving);sendCloud();await saveQueue.catch(()=>{});profiles.active=profileSelect.value;state={cards:[],edges:[],panX:100,panY:85,scale:1};cloudReady=false;render();await loadCloud();});
-document.getElementById('newProfile').addEventListener('click',async()=>{const name=prompt('Workspace name:');if(!name||!name.trim())return;const id=uid();try{await request('/api/workspaces',{method:'POST',body:JSON.stringify({id,name:name.trim().slice(0,60)})});profiles.active=id;await loadCloud()}catch(e){alert('Could not create profile: '+e.message)}});
+viewport.addEventListener('pointerdown',e=>{if(!profiles.active)return;if(e.target.closest('.pr-sticker')||e.target.closest('.card')||e.target.closest('.tool')||e.target.closest('.status'))return;viewport.setPointerCapture(e.pointerId);gesture={kind:'pan',x:e.clientX,y:e.clientY,origX:camera().panX,origY:camera().panY};viewport.classList.add('panning');});
+window.addEventListener('pointermove',e=>{if(!profiles.active||!gesture)return;if(gesture.kind==='pan'){camera().panX=gesture.origX+e.clientX-gesture.x;camera().panY=gesture.origY+e.clientY-gesture.y;updateView();}else if(gesture.kind==='card'){const c=state.cards.find(c=>c.id===gesture.id);if(!c)return;c.x=Math.round(gesture.origX+(e.clientX-gesture.x)/state.scale);c.y=Math.round(gesture.origY+(e.clientY-gesture.y)/state.scale);const el=[...cardsEl.children].find(el=>el.dataset.id===c.id);if(el){el.style.left=c.x+'px';el.style.top=c.y+'px';}redrawLines();}});
+window.addEventListener('pointerup',()=>{if(profiles.active&&gesture&&viewMode==='canvas')persist();gesture=null;viewport.classList.remove('panning');});
+overview.addEventListener('pointerdown',e=>{
+  if(e.button!==0||overviewGesture||e.target.closest('.profile-card'))return;
+  overview.setPointerCapture(e.pointerId);
+  overviewGesture={kind:'pan',pointerId:e.pointerId,startX:e.clientX,startY:e.clientY,old:{x:overviewCamera.panX,y:overviewCamera.panY}};
+});
+window.addEventListener('pointermove',e=>{
+  const g=overviewGesture;if(!g||e.pointerId!==g.pointerId||profiles.active)return;
+  const dx=e.clientX-g.startX,dy=e.clientY-g.startY;
+  if(g.kind==='pan'){overviewCamera.panX=g.old.x+dx;overviewCamera.panY=g.old.y+dy;updateView();return;}
+  if(!g.moved&&Math.hypot(dx,dy)<6)return;
+  if(pendingLayouts.has(g.p.id))return;
+  g.moved=true;g.card.classList.add('dragging');
+  const pos={x:Math.round(g.old.x+dx/overviewCamera.scale),y:Math.round(g.old.y+dy/overviewCamera.scale)};
+  profilePositions.set(g.p.id,pos);setProfileCardPosition(g.card,pos);
+});
+function finishOverviewGesture(e,cancelled){
+  const g=overviewGesture;if(!g||e.pointerId!==g.pointerId)return;
+  overviewGesture=null;
+  if(g.kind!=='profile')return;
+  g.card.classList.remove('dragging');
+  if(cancelled){profilePositions.set(g.p.id,g.old);setProfileCardPosition(g.card,g.old);return;}
+  if(g.moved){const pos=profilePositions.get(g.p.id);if(pos.x!==g.old.x||pos.y!==g.old.y)saveProfilePosition(g.p,g.card,g.old,pos);}
+  else if(Math.hypot(e.clientX-g.startX,e.clientY-g.startY)<6)switchProfile(g.p.id);
+}
+window.addEventListener('pointerup',e=>finishOverviewGesture(e,false));
+window.addEventListener('pointercancel',e=>finishOverviewGesture(e,true));
+async function switchProfile(id){
+  if(navigationBusy||loadingCloud||id===profiles.active){showProfiles();return;}
+  navigationBusy=true;syncControls();
+  try{
+    clearTimeout(saving);
+    if(profiles.active&&dirty)sendCloud();
+    await saveQueue.catch(()=>{});
+    if(profiles.active&&dirty){alert('Your current journal could not be saved. Please retry before switching profiles.');showProfiles();return;}
+    profiles.active=id;showProfiles();
+    overviewGesture=null;gesture=null;connectFrom=null;
+    state={cards:[],edges:[],panX:100,panY:85,scale:1};cloudReady=false;dirty=false;render();
+    await loadCloud();
+  }finally{navigationBusy=false;syncControls();}
+}
+profileSelect.addEventListener('change',()=>switchProfile(profileSelect.value));
+allProfiles.addEventListener('click',()=>switchProfile(''));
+document.getElementById('newProfile').addEventListener('click',async()=>{
+  if(navigationBusy||loadingCloud||!cloudReady)return;
+  const name=prompt('Workspace name:');if(!name||!name.trim())return;
+  const id=uid(),button=document.getElementById('newProfile');button.disabled=true;
+  try{await request('/api/workspaces',{method:'POST',body:JSON.stringify({id,name:name.trim().slice(0,60)})});await switchProfile(id)}
+  catch(e){alert('Could not create profile: '+e.message)}finally{syncControls();}
+});
 document.getElementById('editProfile').addEventListener('click',async()=>{if(!cloudReady||loadingCloud)return;const p=profiles.items.find(x=>x.id===profiles.active);if(!p)return;const value=prompt('Edit profile name:',p.name);if(value===null)return;const name=value.trim();if(!name||name.length>100){alert('Enter a name between 1 and 100 characters.');return}if(name===p.name)return;const button=document.getElementById('editProfile');button.disabled=true;try{const result=await request('/api/workspaces/'+encodeURIComponent(p.id),{method:'PATCH',body:JSON.stringify({name})});const current=profiles.items.find(x=>x.id===result.id);if(current)current.name=result.name;showProfiles()}catch(e){alert('Could not rename profile: '+e.message)}finally{button.disabled=false}});
-function zoomAt(factor,x,y){const v=camera(),old=v.scale,n=clamp(old*factor,.15,2.5);v.panX=x-(x-v.panX)*n/old;v.panY=y-(y-v.panY)*n/old;v.scale=n;updateView();if(viewMode==='canvas')persist();}
+function zoomAt(factor,x,y){const v=camera(),old=v.scale,n=clamp(old*factor,.15,2.5);v.panX=x-(x-v.panX)*n/old;v.panY=y-(y-v.panY)*n/old;v.scale=n;updateView();if(profiles.active&&viewMode==='canvas')persist();}
 function zoomBy(factor){zoomAt(factor,viewport.clientWidth/2,viewport.clientHeight/2);}
 document.getElementById('zin').onclick=()=>zoomBy(1.2);document.getElementById('zout').onclick=()=>zoomBy(1/1.2);
 viewport.addEventListener('wheel',e=>{if(e.target.closest('.pr-sticker')||(e.target.closest('textarea')&&document.activeElement===e.target&&!e.ctrlKey))return;e.preventDefault();const r=viewport.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*.001),e.clientX-r.left,e.clientY-r.top);},{passive:false});
@@ -336,14 +515,15 @@ document.getElementById('create').onclick=()=>{
   }
   const p=findOpenSpot();state.cards.push({id:uid(),x:p.x,y:p.y,title:document.getElementById('title').value||'Training note',type:document.getElementById('type').value,date:document.getElementById('date').value,note:''});document.getElementById('modal').classList.remove('open');render();persist();};
 document.getElementById('connect').onclick=()=>{connectFrom=null;document.getElementById('hint').textContent='Click ↗ on the first card, then ↗ on the second card';};
-document.getElementById('fit').onclick=()=>{if(!state.cards.length)return;const v=camera(),els=new Map([...cardsEl.children].map(el=>[el.dataset.id,el])),positions=state.cards.map(c=>({...cardPosition(c),width:els.get(c.id)?.offsetWidth||noteWidth,height:els.get(c.id)?.offsetHeight||250}));const minX=Math.min(...positions.map(c=>c.x)),minY=Math.min(...positions.map(c=>c.y))-(viewMode==='canvas'?0:55),maxX=Math.max(...positions.map(c=>c.x+c.width)),maxY=Math.max(...positions.map(c=>c.y+c.height));v.scale=clamp(Math.min((viewport.clientWidth-70)/(maxX-minX),(viewport.clientHeight-70)/(maxY-minY)),.15,1.5);v.panX=(viewport.clientWidth-(maxX-minX)*v.scale)/2-minX*v.scale;v.panY=(viewport.clientHeight-(maxY-minY)*v.scale)/2-minY*v.scale;updateView();if(viewMode==='canvas')persist();};
+document.getElementById('fit').onclick=()=>{if(!profiles.active){fitProfiles();return;}if(!state.cards.length)return;const v=camera(),els=new Map([...cardsEl.children].map(el=>[el.dataset.id,el])),positions=state.cards.map(c=>({...cardPosition(c),width:els.get(c.id)?.offsetWidth||noteWidth,height:els.get(c.id)?.offsetHeight||250}));const minX=Math.min(...positions.map(c=>c.x)),minY=Math.min(...positions.map(c=>c.y))-(viewMode==='canvas'?0:55),maxX=Math.max(...positions.map(c=>c.x+c.width)),maxY=Math.max(...positions.map(c=>c.y+c.height));v.scale=clamp(Math.min((viewport.clientWidth-70)/(maxX-minX),(viewport.clientHeight-70)/(maxY-minY)),.15,1.5);v.panX=(viewport.clientWidth-(maxX-minX)*v.scale)/2-minX*v.scale;v.panY=(viewport.clientHeight-(maxY-minY)*v.scale)/2-minY*v.scale;updateView();if(viewMode==='canvas')persist();};
 document.getElementById('export').onclick=()=>{const blob=new Blob([JSON.stringify({version:1,...state},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='training-canvas-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};
 document.getElementById('import').onclick=()=>document.getElementById('file').click();
 document.getElementById('file').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const obj=JSON.parse(await file.text());if(!Array.isArray(obj.cards)||!Array.isArray(obj.edges))throw Error('Invalid canvas backup');if(!confirm('Replace the current canvas with this imported backup?'))return;state={cards:obj.cards,edges:obj.edges,panX:Number(obj.panX)||100,panY:Number(obj.panY)||85,scale:clamp(Number(obj.scale)||1,.3,2.5)};render();persist();}catch(err){alert('Could not import: '+err.message);}e.target.value='';};
 render();
 loadCloud();
-setInterval(refreshCanvas,4000);
-document.addEventListener('visibilitychange',refreshCanvas);
-window.addEventListener('focus',refreshCanvas);
+const refreshCurrent=()=>profiles.active?refreshCanvas():refreshOverview();
+setInterval(refreshCurrent,4000);
+document.addEventListener('visibilitychange',refreshCurrent);
+window.addEventListener('focus',refreshCurrent);
 })();
 </script></body></html>

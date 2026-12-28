@@ -29,6 +29,7 @@ const loginAttempts = new Map();
 
 async function setup() {
   await pool.query("CREATE TABLE IF NOT EXISTS workspaces (id TEXT PRIMARY KEY, name TEXT NOT NULL, payload JSONB NOT NULL DEFAULT '{}'::jsonb, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW())");
+  await pool.query("CREATE TABLE IF NOT EXISTS workspace_profile_positions (workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id) ON DELETE CASCADE, x DOUBLE PRECISION NOT NULL, y DOUBLE PRECISION NOT NULL)");
   await pool.query("INSERT INTO workspaces (id,name,payload) VALUES ('business','Business workspace','{}'::jsonb) ON CONFLICT (id) DO NOTHING");
 }
 function hmac(input) { return crypto.createHmac('sha256', SESSION_SECRET).update(input).digest('hex'); }
@@ -105,7 +106,7 @@ async function handler(req,res) {
   }
   if((pathname==='/'||pathname==='/index.html')&&req.method==='GET') return serve(res,html,'text/html; charset=utf-8');
   if(pathname==='/api/workspaces'&&req.method==='GET'){
-    const result=await pool.query('SELECT id,name,updated_at FROM workspaces ORDER BY updated_at DESC');
+    const result=await pool.query('SELECT w.id,w.name,w.updated_at,p.x AS profile_x,p.y AS profile_y FROM workspaces w LEFT JOIN workspace_profile_positions p ON p.workspace_id=w.id ORDER BY w.updated_at DESC');
     return send(res,200,{items:result.rows});
   }
   if(pathname==='/api/workspaces'&&req.method==='POST'){
@@ -113,6 +114,23 @@ async function handler(req,res) {
     if(!validId(body.id)||typeof body.name!=='string'||!body.name.trim()||body.name.length>100)return send(res,400,{error:'Invalid workspace'});
     await pool.query('INSERT INTO workspaces(id,name,payload) VALUES ($1,$2,$3) ON CONFLICT (id) DO NOTHING',[body.id,body.name.trim(),JSON.stringify({cards:[],edges:[],panX:100,panY:85,scale:1})]);
     return send(res,201,{ok:true});
+  }
+  // Profile overview positions are independent of the journal payload and updated_at.
+  const layout=pathname.match(/^\/api\/profile-layout\/([a-zA-Z0-9_-]{1,90})$/);
+  if(layout&&req.method==='PUT'){
+    const body=await jsonBody(req);
+    const validPosition=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Math.abs(p.x)<=100000&&Math.abs(p.y)<=100000;
+    if(!validPosition(body))return send(res,400,{error:'Invalid profile position'});
+    const initial=body.initial??[];
+    if(!Array.isArray(initial)||initial.length>1000||initial.some(p=>!validPosition(p)||!validId(p.id)||p.id===layout[1])||new Set(initial.map(p=>p.id)).size!==initial.length)return send(res,400,{error:'Invalid initial profile layout'});
+    const result=await pool.query(`WITH target AS (SELECT id FROM workspaces WHERE id=$1),
+      initialized AS (INSERT INTO workspace_profile_positions (workspace_id,x,y)
+        SELECT w.id,j.x,j.y FROM jsonb_to_recordset($4::jsonb) AS j(id text,x double precision,y double precision)
+        JOIN workspaces w ON w.id=j.id WHERE EXISTS (SELECT 1 FROM target)
+        ON CONFLICT (workspace_id) DO NOTHING)
+      INSERT INTO workspace_profile_positions (workspace_id,x,y) SELECT id,$2,$3 FROM target
+      ON CONFLICT (workspace_id) DO UPDATE SET x=EXCLUDED.x,y=EXCLUDED.y RETURNING workspace_id,x,y`,[layout[1],body.x,body.y,JSON.stringify(initial)]);
+    return result.rows.length?send(res,200,result.rows[0]):send(res,404,{error:'Workspace not found'});
   }
   const m=pathname.match(/^\/api\/workspaces\/([a-zA-Z0-9_-]{1,90})$/);
   if(m&&req.method==='GET'){
